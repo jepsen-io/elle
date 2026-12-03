@@ -1627,7 +1627,7 @@
       ;(pprint (:anomaly-types res))
       )))
 
-(deftest ^:focus additional-consistency-models-test
+(deftest additional-consistency-models-test
   ; Sometimes, adding consistency models made Elle miss anomalies
   (let [h (h/history
             [{:process 0, :type :invoke, :f :txn, :value [[:append 0 1]]}
