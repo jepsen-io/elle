@@ -758,6 +758,8 @@
 
 (defrecord WWExplainer [version-graphs]
   elle/DataExplainer
+  (priority [_] 100)
+
   (explain-pair-data [_ a b]
     (when-let [{:keys [key value value'] :as e}
                (explain-op-deps
@@ -774,6 +776,8 @@
 
 (defrecord RWExplainer [version-graphs]
   elle/DataExplainer
+  (priority [_] 80)
+
   (explain-pair-data [_ a b]
     (when-let [{:keys [key value value'] :as e}
                (explain-op-deps version-graphs
@@ -811,6 +815,8 @@
 
 (defrecord WRExplainer []
   elle/DataExplainer
+  (priority [_] 90)
+
   (explain-pair-data [_ a b]
     (let [writes (txn/ext-writes (:value a))
           reads  (txn/ext-reads  (:value b))]

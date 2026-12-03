@@ -483,6 +483,7 @@
       (let [ex (elle/explain-cycle elle/cycle-explainer pair-explainer cycle)
             ; What types of relationships are involved here?
             type-freqs (frequencies (map :type (:steps ex)))
+            ;_ (prn :type-freqs (into (sorted-map) type-freqs))
             realtime  (:realtime  type-freqs 0)
             process   (:process   type-freqs 0)
             ww        (:ww        type-freqs 0)
@@ -683,18 +684,17 @@
       :additional-graphs    If you'd like even more dependencies"
   [opts]
   (let [ats (reportable-anomaly-types opts)]
-    (-> ; If we need realtime, use realtime-graph. No need to bother
-        ; with process, cuz we'll find those too.
-        (cond (seq (set/intersection realtime-anomaly-types ats))
-              #{elle/realtime-graph}
+    (cond-> #{}
+        ; If we need realtime, use realtime-graph.
+        (seq (set/intersection realtime-anomaly-types ats))
+        (conj elle/realtime-graph)
 
-              ; If we're looking for any process anomalies...
-              (seq (set/intersection process-anomaly-types ats))
-              #{elle/process-graph}
+        ; If we're looking for process anomalies...
+        (seq (set/intersection process-anomaly-types ats))
+        (conj elle/process-graph)
 
-              ; Otherwise, the usual graph is fine.
-              true nil)
         ; Tack on any other requested graphs.
+        true
         (into (:additional-graphs opts)))))
 
 (defn filtered-graphs
@@ -766,8 +766,6 @@
           :as spec}]]
   ; First pass: look for a candidate
   (let [;_ (info :type type :spec spec)
-        ;_ (info ":preds\n" (with-out-str (pprint preds)))
-        ;_ (info :transition transition)
         cycle (bfs/search (fg (rels/union rels
                                           nonadjacent-rels
                                           (reduce rels/union required-rels)
@@ -775,7 +773,7 @@
                                           multiple-rels))
                           spec)]
     (when cycle
-      ;(info "Cycle:\n" (with-out-str (pprint cycle)))
+      ; (info "Cycle:\n" (with-out-str (pprint cycle)))
       (let [ex (elle/explain-cycle cycle-explainer pair-explainer cycle)]
             ; Our cycle spec here isn't QUITE complete: the explainer might
             ; declare it (e.g.) g2-item vs g2. If there's a type constraint, we
@@ -872,7 +870,8 @@
                (cycle-cases-in-scc-fallback g fg pair-explainer)]
               ; Then any cycles we already found.
               (into cycle-exists-cases cycles)))
-      ; Try increasingly severe anomalies, updating cycles as side effect
+      ; Happy path: try increasingly severe anomalies, updating cycles as side
+      ; effect
       (reduce (fn check-type [redundant? [type :as type+spec]]
                 ; Don't check a type we've already implied
                 (if (redundant? type)
@@ -883,7 +882,7 @@
                       (if-let [cycle (cycle-in-scc-of-type
                                        opts g fg pair-explainer type+spec)]
                         (do (swap! cycles conj cycle)
-                            ;(info "Found a" type "so we can skip" (cm/all-implied-anomalies [type]))
+                            ; (info "Found a" type "so we can skip" (cm/all-implied-anomalies [type]))
                             (into redundant? (cm/all-implied-anomalies [type])))
                         redundant?))))
               (cycle-exists-cases->impossible-cycle-anomalies
@@ -967,6 +966,7 @@
   relevant anomalies."
   [opts analyzer history]
   (let [analysis (cycles opts analyzer history)
+        ;_ (prn :keys (keys (:anomalies analysis)))
         anomalies (select-keys (:anomalies analysis)
                                (reportable-anomaly-types opts))]
     ; Shall we render output?

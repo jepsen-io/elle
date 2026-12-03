@@ -1202,31 +1202,32 @@
                             :txns [t1' t2']}]}}
              (c {} h)))))
 
-  (deftest scc-sort-bug-test
-    ; Here, linearizable keys tell us the version order went 1, nil, but that
+  (deftest ^:focus scc-sort-bug-test
+    ; In t1 & t2, linearizable keys tell us the version order went 1, nil, but that
     ; contradicts the initial version order.
     (let [[t1 t1'] (pair (op 0 :ok "rx1"))
           [t2 t2'] (pair (op 0 :ok "rx_"))
-          ; Now the version order goes 4, 3 by wfr, but 3,4 by time
+          ; In t3 & t4, the version order goes 4, 3 by wfr, but 3,4 by time
+          ; We end up picking 4, 3, and conclude that this is G0-process.
           [t3 t3'] (pair (op 0 :ok "rx4wx3"))
           [t4 t4'] (pair (op 0 :ok "wx4"))
           [t1 t1' t2 t2' t3 t3' t4 t4' :as h]
           (h/history [t1 t1' t2 t2' t3 t3' t4 t4'])]
       (is (= {:valid? false
-              :anomaly-types [:G1c-realtime :cyclic-versions]
+              :anomaly-types [:G0-process :cyclic-versions]
               :not #{:read-uncommitted}
               :anomalies
-              {:G1c-realtime
-               [{:type :G1c-realtime
+              {:G0-process
+               [{:type :G0-process
                  :cycle [t3' t4' t3']
-                 :steps [{:type :realtime
-                          :a' t3'
-                          :b t4}
-                         {:type :wr
+                 :steps [{:type :process
+                          :process 0}
+                         {:type :ww
                           :key :x
                           :value 4
+                          :value' 3
                           :a-mop-index 0
-                          :b-mop-index 0}]}]
+                          :b-mop-index 1}]}]
                :cyclic-versions
                [{:key :x
                  :scc #{nil 1}

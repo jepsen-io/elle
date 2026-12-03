@@ -1627,7 +1627,25 @@
       ;(pprint (:anomaly-types res))
       )))
 
+(deftest ^:focus additional-consistency-models-test
+  ; Sometimes, adding consistency models made Elle miss anomalies
+  (let [h (h/history
+            [{:process 0, :type :invoke, :f :txn, :value [[:append 0 1]]}
+             {:process 0, :type :ok,     :f :txn, :value [[:append 0 1]]}
+             {:process 0, :type :invoke, :f :txn, :value [[:r 0 nil]]}
+             {:process 0, :type :ok,     :f :txn, :value [[:r 0 []]]}])
+        ; _ (pprint (check {:consistency-models [:strong-session-snapshot-isolation]} h)))
+        r (check {:consistency-models [:strong-session-snapshot-isolation]} h)
+        _ (is (= #{:G-single-item-process} (set (:anomaly-types r))))
+        r2 (check {:consistency-models [:strong-session-snapshot-isolation
+                                        :strong-read-uncommitted]}
+                  h)
+        _ (is (= #{:G-single-item-process} (set (:anomaly-types r2))))]
+    ))
+
 ; Example of checking a file, for later
 ;(deftest dirty-update-1-test
 ;  (cf {} "histories/dirty-update-1.edn")))
+
+
 

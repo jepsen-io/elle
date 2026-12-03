@@ -422,6 +422,8 @@
 
 (defrecord RWExplainer [all-versions vsets]
   elle/DataExplainer
+  (priority [_] 80)
+
   (explain-pair-data [_ a b]
     (let [b-writes (ext-writes-op b)]
       ; First, try to find a kv link. Loop over kv reads in a, looking
@@ -544,6 +546,8 @@
 
 (defrecord WRExplainer [all-versions vsets]
   elle/DataExplainer
+  (priority [_] 90)
+
   (explain-pair-data [_ a b]
     ; Try for an item dependency
     (let [writes (ext-writes-op a)]
@@ -625,6 +629,8 @@
 
 (defrecord WWExplainer [all-versions]
   elle/DataExplainer
+  (priority [_] 100)
+
   (explain-pair-data [_ a b]
     (let [a-writes (ext-writes-op a)
           b-writes (ext-writes-op b)]

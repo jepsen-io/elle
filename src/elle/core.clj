@@ -129,6 +129,15 @@
                      transactions (represented as completion operations)"))
 
 (defprotocol DataExplainer
+  (priority [_]
+            "A numeric priority for this explainer. When a CombinedExplainer tries to explain a relationship, it prefers explainers with higher priorities. The priorities we define are generally:
+
+    40  realtime
+    50  process
+    80  rw
+    90  wr
+    100 ww")
+
   (explain-pair-data
     [_ a b]
     "Given a pair of operations a and b, explains why b depends on a, in the
@@ -148,6 +157,9 @@
 
 (defrecord CombinedExplainer [explainers]
   DataExplainer
+  (priority [_]
+    (reduce max 0 (map priority explainers)))
+
   (explain-pair-data [this a b]
     ; This is SUCH an evil hack, but, uh, bear with me.
     ; When we render an explanation, we have no way to tell what explainer
@@ -210,12 +222,18 @@
                       (g/op-digraph)
                       (mapv :graph analyses))
        ; Merge explainers
-       :explainer (CombinedExplainer. (mapv :explainer analyses))})))
+       :explainer (->> (mapv :explainer analyses)
+                       (sort-by priority)
+                       reverse
+                       vec
+                       ->CombinedExplainer)})))
 
 ;; Monotonic keys!
 
 (defrecord MonotonicKeyExplainer []
   DataExplainer
+  (priority [_] 100)
+
   (explain-pair-data [_ a b]
     (let [a (:value a)
           b (:value b)]
@@ -274,6 +292,8 @@
 
 (defrecord ProcessExplainer []
   DataExplainer
+  (priority [_] 50)
+
   (explain-pair-data [_ a b]
     (when (and (= (:process a) (:process b))
                (< (:index a) (:index b)))
@@ -347,6 +367,8 @@
 
 (defrecord RealtimeExplainer [history]
   DataExplainer
+  (priority [_] 40)
+
   (explain-pair-data [_ a' b']
     (let [b (h/invocation history b')]
       (when (< (:index a') (:index b))

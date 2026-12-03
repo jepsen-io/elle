@@ -617,6 +617,8 @@
 
 (defrecord WWExplainer [append-index write-index read-index]
   elle/DataExplainer
+  (priority [_] 100)
+
   (explain-pair-data [_ a b]
     (->> (:value b)
          (keep (fn [[f k v :as b-mop]]
@@ -661,6 +663,8 @@
 
 (defrecord WRExplainer [append-index write-index read-index]
   elle/DataExplainer
+  (priority [_] 90)
+
   (explain-pair-data [_ a b]
     (->> (:value b)
          (keep (fn [[f k v :as mop]]
@@ -699,6 +703,8 @@
 
 (defrecord RWExplainer [append-index write-index read-index]
   elle/DataExplainer
+  (priority [_] 80)
+
   (explain-pair-data [_ a b]
     (->> (:value b)
          (keep-indexed (fn [i [f k v :as mop]]
