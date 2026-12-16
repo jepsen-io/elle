@@ -940,11 +940,6 @@
     :cycle-search-timeout   How many milliseconds are we willing to search a
                             single SCC for a cycle?
 
-    WARNING: the following three options may not work correctly; I believe
-    :linearizable-keys? (at least) can report that there are cycles in the
-    version order for a given key even though no cycle exists. I'm
-    investigating.
-
     :sequential-keys?       Assume that each key is independently sequentially
                             consistent, and use each processes' transaction
                             order to derive a version order.
