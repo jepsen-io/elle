@@ -10,7 +10,7 @@
                  [hiccup "2.0.0"]
                  [org.clojure/tools.logging "1.3.1"]
                  [rhizome "0.2.9"]
-                 [io.jepsen/history "0.1.9"]
+                 [io.jepsen/history "0.1.10-SNAPSHOT"]
                  [io.jepsen/generator "0.1.6"]
                  [jepsen.txn "0.1.3"]]
   :java-source-paths ["src"]
