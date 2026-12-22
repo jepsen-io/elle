@@ -21,7 +21,7 @@
   :javac-options ["--release" "21"
                   ]
   :profiles {:dev {:dependencies [[com.gfredericks/test.chuck "0.2.15"]
-                                  [io.jepsen/history.sim "0.1.5"]
+                                  [io.jepsen/history.sim "0.1.6-SNAPSHOT"]
                                   [org.clojure/test.check "1.1.3"]
                                   [spootnik/unilog "0.7.32"
                                    :exclusions
