@@ -221,8 +221,8 @@
                that key.
 
   :future-read A transaction observes a write it will later perform. This is
-               not a violation of INT! in Cerone et al it is, I believe, a
-               violation of EXT."
+               not necessarily a violation of INT! in Cerone et al., but is, I
+               believe, a violation of EXT."
   [history]
   (let [{:keys [internal future-read]}
         (->> (t/filter h/ok?)
