@@ -58,9 +58,12 @@ observes `x`, and sees its value as `[1 2]`.
 
 ```clj
 => (def h (h/history
-            [{:process 0, :type :ok, :value [[:append :x 1] [:r :y [1]]]}
-             {:process 1, :type :ok, :value [[:append :x 2] [:append :y 1]]}
-             {:process 2, :type :ok, :value [[:r :x [1 2]]]}]))
+            [{:process 0, :type :invoke, :value [[:append :x 1] [:r :y [1]]]}
+             {:process 0, :type :ok,     :value [[:append :x 1] [:r :y [1]]]}
+             {:process 1, :type :invoke, :value [[:append :x 2] [:append :y 1]]}
+             {:process 1, :type :ok,     :value [[:append :x 2] [:append :y 1]]}
+             {:process 2, :type :invoke, :value [[:r :x [1 2]]]}
+             {:process 2, :type :ok,     :value [[:r :x [1 2]]]}]))
 h
 ```
 
