@@ -3,15 +3,15 @@
   :url "https://github.com/jepsen-io/elle"
   :license {:name "EPL-2.0 OR GPL-2.0-or-later WITH Classpath-exception-2.0"
             :url "https://www.eclipse.org/legal/epl-2.0/"}
-  :dependencies [[org.clj-commons/slingshot "0.13.0"]
+  :dependencies [[org.clj-commons/slingshot "0.14.23"]
                  ; Has to be here for our java classes to use Clojure
-                 [org.clojure/clojure "1.12.6"]
+                 [org.clojure/clojure "1.12.8"]
                  [dom-top "1.0.11"]
                  [hiccup "2.0.0"]
-                 [org.clojure/tools.logging "1.3.1"]
+                 [org.clojure/tools.logging "1.3.2"]
                  [rhizome "0.2.9"]
-                 [io.jepsen/history "0.1.10-SNAPSHOT"]
-                 [io.jepsen/generator "0.1.6"]
+                 [io.jepsen/history "0.1.10"]
+                 [io.jepsen/generator "0.1.9"]
                  [jepsen.txn "0.1.3"]]
   :java-source-paths ["src"]
   ; We need jepsen.history.Op available before we can compile our java code
@@ -21,7 +21,7 @@
   :javac-options ["--release" "21"
                   ]
   :profiles {:dev {:dependencies [[com.gfredericks/test.chuck "0.2.15"]
-                                  [io.jepsen/history.sim "0.1.6-SNAPSHOT"]
+                                  [io.jepsen/history.sim "0.1.6"]
                                   [org.clojure/test.check "1.1.3"]
                                   [spootnik/unilog "0.7.32"
                                    :exclusions
