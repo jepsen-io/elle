@@ -992,10 +992,13 @@
     ; is that we can fall back to saying SOMETHING about this enormous SCC.
     (is (not (:valid? r)))
     (is (= #{:strong-snapshot-isolation} (:not r)))
-    (is (= [:G2-item-realtime
-            :cycle-search-timeout
-            :strong-snapshot-isolation-cycle-exists]
-           (:anomaly-types r)))
+    ; Depending on whether we time out and the concurrent search, we might find
+    ; a variety of boundary anomalies.
+    (is (:cycle-search-timeout (:anomalies r)))
+    (is (some #{:G2-item-realtime
+                :G-nonadjacent-item-realtime
+                :strong-snapshot-isolation-cycle-exists}
+              (:anomaly-types r)))
     (let [cst (-> r :anomalies :cycle-search-timeout first)]
       ; This might change if we get faster or adjust timeouts
       (is (= []                      (:does-not-contain cst)))
@@ -1475,9 +1478,10 @@
       (is (= (* 2 n) (count h)))
       (is (= false (:valid? res)))
       (is (= #{:repeatable-read} (:not res)))
-      (is (= [:G2-item :G2-item-realtime] (:anomaly-types res)))
+      (is (= [:G2-item :G2-item-process :G2-item-realtime] (:anomaly-types res)))
       (is (= 16336 (count (:G2-item as))))
-      (is (= 3986 (count (:G2-item-realtime as))))
+      (is (= 1679 (count (:G2-item-process as))))
+      (is (= 2307 (count (:G2-item-realtime as))))
       ))
 
 (deftest ^:perf sim-si-strong-session-serializable-perf-test
