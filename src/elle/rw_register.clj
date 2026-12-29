@@ -47,17 +47,15 @@
             [clojure.tools.logging :refer [info warn]]
             [dom-top.core :refer [loopr]]
             [elle [core :as elle]
-                  [txn :as ct]
+                  [txn :as ct :refer [reduce-mops]]
                   [graph :as g]
                   [rels :refer [ww wr rw]]
                   [util :as util :refer [empty->nil
                                          map-vals
                                          index-of
                                          op-memoize]]]
-            [jepsen [history :as h]
-                    [txn :as txn :refer [reduce-mops]]]
+            [jepsen [history :as h]]
             [jepsen.history.fold :refer [loopf]]
-						[jepsen.txn.micro-op :as mop]
             [tesser.core :as t])
   (:import (io.lacuna.bifurcan DirectedGraph
                                IEdge
@@ -73,6 +71,33 @@
            (java.util.function BinaryOperator
                                BiFunction)
            (jepsen.history Op)))
+
+(defn ext-writes
+  "Given a transaction, returns the map of keys to values for its external
+  writes: final values written by the txn."
+  [txn]
+  (loopr [ext (transient {})]
+         [[f k v] txn]
+         (recur
+           (if (identical? :w f)
+             (assoc! ext k v)
+             ext))
+         (persistent! ext)))
+
+(defn ext-reads
+  "Given a transaction, returns the map of keys to values for its external
+  reads: for each key, the first value read prior to a write of that key."
+  [txn]
+  (loopr [ext    (transient {})
+          ignore (b/linear bs/empty)]
+         [[f k v] txn]
+         (case f
+           :r (if (bs/contains? ignore k)
+                (recur ext ignore)
+                (recur (assoc! ext k v)
+                       (bs/add ignore k)))
+           :w (recur ext (bs/add ignore k)))
+         (persistent! ext)))
 
 (defn op-internal-case
   "Given an op, returns a map describing internal consistency violations, or
@@ -191,9 +216,9 @@
                     (h/fail?   op))
               vgs ; No sense in inferring anything here
               (let [txn (:value op)
-                    writes (txn/ext-writes txn)
+                    writes (ext-writes txn)
                     ; For reads, we only know their values when the op is OK.
-                    reads  (when (h/ok? op) (txn/ext-reads txn))]
+                    reads  (when (h/ok? op) (ext-reads txn))]
                 (->> (concat writes reads)
                      ; OK, now iterate over kv maps, building up our version
                      ; graph.
@@ -222,7 +247,7 @@
                                                   (:index op)))
                           op)
                         txn (:value op-with-version)
-                        writes (txn/ext-writes txn)
+                        writes (ext-writes txn)
                         version (:version op-with-version)]
                     (reduce (fn [m [k v]]
                               (update m k conj {:value v :version version}))
@@ -262,8 +287,8 @@
        (reduce
          (fn [vgs op]
            (let [txn    (:value op)
-                 reads  (txn/ext-reads txn)
-                 writes (txn/ext-writes txn)]
+                 reads  (ext-reads txn)
+                 writes (ext-writes txn)]
              (reduce (fn [vgs [k v]]
                        (if (not (nil? v)) ; nils handled separately
                          (if-let [v' (get writes k)]
@@ -283,9 +308,9 @@
     (let [txn    (:value op)
           ; Can't infer crashed reads!
           reads  (when (h/ok? op)
-                   (txn/ext-reads txn))
+                   (ext-reads txn))
           ; We can infer crashed writes though!
-          writes (txn/ext-writes txn)]
+          writes (ext-writes txn)]
       (keys (merge reads writes)))))
 
 (defn ekig
@@ -530,8 +555,8 @@
         ;           (into (sorted-map))))
         ;_ (println "txn graph")
         ;_ (pprint (cg txn-graph))
-        ext-reads  (op-memoize (comp txn/ext-reads :value))
-        ext-writes (op-memoize (comp txn/ext-writes :value))
+        ext-reads  (op-memoize (comp ext-reads :value))
+        ext-writes (op-memoize (comp ext-writes :value))
         ; Build up a map of t1 -> k -> #{t2 t3 ...}
         ext-key-graph (ext-key-graph txn-graph)
         ;_ (println "final ext-key-graph "(kg-str ext-key-graph))
@@ -715,8 +740,8 @@
   etc) manifest as a combination of :rw, :ww, and :wr edges; we don't gain
   anything by emitting them here."
   [history version-graphs]
-  (let [ext-read-index  (ext-index txn/ext-reads  history)
-        ext-write-index (ext-index txn/ext-writes history)]
+  (let [ext-read-index  (ext-index ext-reads  history)
+        ext-write-index (ext-index ext-writes history)]
     (loopr [g (b/linear (g/op-digraph))]
            [[k version-graph] version-graphs
             ^IEdge edge (bg/edges version-graph)]
@@ -763,7 +788,7 @@
   (explain-pair-data [_ a b]
     (when-let [{:keys [key value value'] :as e}
                (explain-op-deps
-                 version-graphs txn/ext-writes a txn/ext-writes b)]
+                 version-graphs ext-writes a ext-writes b)]
       (assoc e
              :type :ww
              :a-mop-index (index-of (:value a) [:w key value])
@@ -781,7 +806,7 @@
   (explain-pair-data [_ a b]
     (when-let [{:keys [key value value'] :as e}
                (explain-op-deps version-graphs
-                                txn/ext-reads a txn/ext-writes b)]
+                                ext-reads a ext-writes b)]
       (assoc e
              :type :rw
              :a-mop-index (index-of (:value a) [:r key value])
@@ -818,8 +843,8 @@
   (priority [_] 90)
 
   (explain-pair-data [_ a b]
-    (let [writes (txn/ext-writes (:value a))
-          reads  (txn/ext-reads  (:value b))]
+    (let [writes (ext-writes (:value a))
+          reads  (ext-reads  (:value b))]
       (reduce (fn [_ [k v]]
                 (when (and (contains? reads k)
                            (= v (get reads k)))
@@ -841,8 +866,8 @@
   an order over txns based on the external writes and reads of key k: any txn
   that reads value v must come after the txn that wrote v."
   [history]
-  (let [ext-writes (ext-index txn/ext-writes history)
-        ext-reads  (ext-index txn/ext-reads  history)]
+  (let [ext-writes (ext-index ext-writes history)
+        ext-reads  (ext-index ext-reads  history)]
     ; Take all reads and relate them to prior writes.
     {:graph
      (b/forked

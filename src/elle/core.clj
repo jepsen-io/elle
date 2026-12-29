@@ -42,7 +42,6 @@
             [jepsen [history :as h]]
             [jepsen.history [fold :refer [loopf]]
                             [task :as task]]
-            [jepsen.txn.micro-op :as mop]
             [clj-commons.slingshot :refer [try+ throw+]])
   (:import (io.lacuna.bifurcan IEntry
                                ISet

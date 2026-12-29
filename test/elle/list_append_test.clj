@@ -14,8 +14,7 @@
                   [list-append :refer :all]
                   [graph :as g]
                   [util :refer [map-vals]]]
-            [jepsen [history :as h]
-                    [txn :as txn]]
+            [jepsen [history :as h]]
             [jepsen.history [sim :as sim]]
             [clj-commons.slingshot :refer [try+ throw+]])
   (:import (java.util ArrayList

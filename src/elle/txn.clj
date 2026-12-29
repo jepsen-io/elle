@@ -17,8 +17,7 @@
                   [util :as util]
                   [viz :as viz]]
             [jepsen [history :as h]
-                    [random :as rand]
-                    [txn :as txn :refer [reduce-mops]]]
+                    [random :as rand]]
             [jepsen.history.fold :refer [loopf]]
             [tesser.core :as t]
             [unilog.config :refer [start-logging!]])
@@ -34,6 +33,21 @@
   "A lazy sequence of all [op mop] pairs from a history."
   [history]
   (mapcat (fn [op] (map (fn [mop] [op mop]) (:value op))) history))
+
+
+(defn reduce-mops
+  "Takes a history of operations, where each operation op has a :value which is
+  a transaction made up of [f k v] micro-ops. Runs a reduction over every
+  micro-op, where the reduction function is of the form (f state op [f k v]).
+  Saves you having to do endless nested reduces."
+  [f init-state history]
+  (reduce (fn op [state op]
+            (reduce (fn mop [state mop]
+                      (f state op mop))
+                    state
+                    (:value op)))
+          init-state
+          history))
 
 (t/deftransform keep-op-mops
   "A tesser fold over a history. For every op, and every mop in that op, calls

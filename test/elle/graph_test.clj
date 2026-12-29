@@ -6,8 +6,7 @@
             [elle [core-test :as core-test]
                   [graph :refer :all]
                   [rels :refer :all]]
-            [jepsen [history :as h]
-                    [txn :as txn]]
+            [jepsen [history :as h]]
             [clojure.test :refer :all]
             [clj-commons.slingshot :refer [try+ throw+]])
   (:import (io.lacuna.bifurcan IMap

@@ -5,8 +5,7 @@
             [dom-top.core :refer [real-pmap]]
             [elle [core :refer :all]
                   [graph :as g]]
-            [jepsen [history :as h]
-                    [txn :as txn]]
+            [jepsen [history :as h]]
             [clj-commons.slingshot :refer [try+ throw+]])
   (:import (java.io PushbackReader)))
 

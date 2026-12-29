@@ -15,8 +15,7 @@
                   [graph :as g]
                   [rw-register :refer :all]
                   [util :refer [map-vals]]]
-            [jepsen [history :as h]
-                    [txn :as txn]]
+            [jepsen [history :as h]]
             [clojure.test :refer :all]
             [clj-commons.slingshot :refer [try+ throw+]]))
 
@@ -82,7 +81,7 @@
 
 (deftest ext-index-test
   (testing "empty"
-    (is (= {} (ext-index txn/ext-writes (h/history [])))))
+    (is (= {} (ext-index ext-writes (h/history [])))))
   (testing "writes"
     (let [[w1 w2 :as h]
           (h/history
@@ -90,7 +89,7 @@
              {:process 1, :type :ok, :value [[:w :y 3] [:w :x 4]]}])]
       (is (= {:x {2 [w1], 4 [w2]}
               :y {3 [w2 w1]}}
-             (ext-index txn/ext-writes h))))))
+             (ext-index ext-writes h))))))
 
 (deftest internal-cases-test
   (testing "empty"

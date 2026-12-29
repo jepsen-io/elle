@@ -16,14 +16,12 @@
             [elle [core :as elle]
                   [graph :as g]
                   [rels :as rels :refer [ww wr rw]]
-                  [txn :as ct]
+                  [txn :as ct :refer [reduce-mops]]
                   [util :as util :refer [index-of
                                          nanos->secs]]]
             [hiccup.core :as hiccup]
-            [jepsen [history :as h]
-                    [txn :as txn :refer [reduce-mops]]]
+            [jepsen [history :as h]]
             [jepsen.history [fold :refer [loopf]]]
-            [jepsen.txn.micro-op :as mop]
             [clj-commons.slingshot :refer [try+ throw+]]
             [tesser.core :as t])
   (:import (io.lacuna.bifurcan DirectedGraph

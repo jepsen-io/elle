@@ -107,8 +107,7 @@
                   [util :as util :refer [index-of]]]
             [clj-commons.slingshot :refer [try+ throw+]]
             [jepsen [history :as h]
-                    [random :as rand]
-                    [txn :as txn]]))
+                    [random :as rand]]))
 
 (defn xor
   "Exclusive or. A and not B, or B and not A."

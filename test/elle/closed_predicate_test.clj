@@ -13,8 +13,7 @@
                   [closed-predicate :refer :all]
                   [graph :as g]
                   [util :refer [map-vals]]]
-            [jepsen [history :as h]
-                    [txn :as txn]]
+            [jepsen [history :as h]]
             [clj-commons.slingshot :refer [try+ throw+]]))
 
 (defn op
